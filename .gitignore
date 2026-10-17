@@ -2,6 +2,7 @@ node_modules/
 dist/
 coverage/
 work/
+temp/
 vendor/
 .env
 .env.*
