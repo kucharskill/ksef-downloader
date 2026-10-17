@@ -1,196 +1,138 @@
 # KSeF Downloader
 
-Biblioteka TypeScript/Node.js, CLI i serwer MCP do pobierania faktur z KSeF 2.0.
-Nie tworzy ani nie wysyła faktur. XML pobrany z KSeF jest zawsze zachowywany w oryginalnej
-postaci. PDF i uproszczony Markdown są opcjonalnymi widokami tego samego dokumentu.
+Pobieranie faktur z KSeF jako XML, PDF i Markdown. Biblioteka TypeScript, narzędzie CLI
+i serwer MCP dla Node.js 22.14+.
 
-Projekt wymaga Node.js 22.14 lub nowszego. Nie wymaga Pythona, Dockera ani przeglądarki.
+XML jest zapisywany w oryginalnej postaci. Na jego podstawie powstają opcjonalne
+wizualizacje PDF i uproszczone pliki Markdown. Klient obsługuje logowanie certyfikatem,
+odświeżanie sesji, stronicowanie wyników i limity API.
 
-## Uruchomienie
+**Status:** wersja rozwojowa, przed pierwszą publikacją w npm.
 
-Pakiet nie został jeszcze opublikowany. Poniższe krótkie wywołanie będzie dostępne po
-publikacji w npm pod wybraną nazwą:
+## Szybki start
 
-```powershell
-npx ksef-downloader download --from 2026-04-01 --to 2026-10-17 --out ./faktury --formats xml,pdf,md
+Po publikacji pakietu:
+
+```sh
+npx -y --prefer-online ksef-downloader@latest --env-file .env download --from 2026-10-01 --to 2026-10-17 --out ./faktury --formats xml,pdf,md
 ```
 
-Z lokalnych źródeł:
+`@latest` wybiera bieżące wydanie, a `--prefer-online` sprawdza aktualność danych w npm.
+Numer konkretnej wersji, np. `@0.1.0`, pozwala pozostać przy wybranym wydaniu.
 
-```powershell
-npm ci
-npm run build
-node dist/cli.js --help
-node dist/cli.js --env-file .env auth-check
-node dist/cli.js --env-file .env download --from 2026-04-01 --to 2026-10-17 --out ./work/faktury --formats xml,pdf,md
+## Konfiguracja
+
+Ustaw zmienne środowiskowe lub zapisz je w pliku wskazanym przez `--env-file`:
+
+```dotenv
+KSEF_ENVIRONMENT=test
+KSEF_NIP=YOUR_COMPANY_NIP
+KSEF_CERT_PATH=C:/certificates/authentication.crt
+KSEF_KEY_PATH=C:/certificates/authentication.key
+KSEF_KEY_PASSWORD=YOUR_PRIVATE_KEY_PASSWORD
 ```
 
-Przy rozwijaniu projektu można pominąć osobne budowanie:
+`KSEF_ENVIRONMENT` przyjmuje `test`, `demo` lub `production`. Domyślne środowisko to `test`.
+Do logowania służy certyfikat uwierzytelniający KSeF wraz z zaszyfrowanym kluczem PEM
+typu RSA lub EC. Podmiot wskazany przez NIP musi być dostępny dla właściciela certyfikatu.
+Plik z konfiguracją przechowuj poza katalogami przeznaczonymi do publikacji.
 
-```powershell
-npm run dev -- --help
-npm run dev -- --env-file .env list --from 2026-10-01 --to 2026-10-17
+## CLI
+
+```sh
+# Sprawdzenie logowania
+npx -y --prefer-online ksef-downloader@latest --env-file .env auth-check
+
+# Lista faktur kosztowych
+npx -y --prefer-online ksef-downloader@latest --env-file .env list --from 2026-10-01 --to 2026-10-17
+
+# Pobranie XML i wizualizacji
+npx -y --prefer-online ksef-downloader@latest --env-file .env download --from 2026-10-01 --to 2026-10-17 --out ./faktury --formats xml,pdf,md
+
+# Konwersja lokalnego XML
+npx -y --prefer-online ksef-downloader@latest render faktura.xml --out faktura.pdf --format pdf
 ```
 
-Użytkownik opublikowanego pakietu otrzyma gotowy JavaScript. Nie uruchamia kompilatora
-i nie pobiera źródeł MF w trakcie generowania faktury. npm instaluje gotową zależność
-`@mdab25/ksef-pdf` 1.1.1, która jest niezależnym portem generatora MF dla Node.js.
+Domyślnie pobierane są faktury kosztowe. Opcja `--subject sales` wybiera sprzedażowe.
+Dostępne filtry to `--seller-nip`, `--invoice-number` i `--date-type`
+(`Issue`, `Invoicing`, `PermanentStorage`). Daty kalendarzowe są interpretowane w strefie
+`Europe/Warsaw`; daty z godziną wymagają jawnego offsetu.
 
-## Konfiguracja certyfikatu
+| Format | Zawartość                                                                                                          |
+| ------ | ------------------------------------------------------------------------------------------------------------------ |
+| XML    | Oryginalny dokument z KSeF, zapisywany przy każdym eksporcie                                                       |
+| PDF    | Wizualizacja oparta na generatorze MF, przez pakiet [`@mdab25/ksef-pdf`](https://github.com/mdabrowski25/ksef-pdf) |
+| MD     | Dane stron, daty, pozycje, kwota ogółem i wybrane informacje o płatności                                           |
 
-Skopiuj `.env.example` do prywatnego `.env` i uzupełnij:
-
-| Zmienna                 | Znaczenie                                                                 |
-| ----------------------- | ------------------------------------------------------------------------- |
-| `KSEF_ENVIRONMENT`      | `test` (domyślne), `demo` lub `production`                                |
-| `KSEF_NIP`              | NIP podmiotu, w którego kontekście następuje logowanie                    |
-| `KSEF_CERT_PATH`        | Ścieżka do certyfikatu uwierzytelniającego PEM (`.crt`)                   |
-| `KSEF_KEY_PATH`         | Ścieżka do odpowiadającego klucza prywatnego PEM (`.key`)                 |
-| `KSEF_KEY_PASSWORD`     | Hasło do zaszyfrowanego klucza                                            |
-| `KSEF_MAX_WAIT_SECONDS` | Maksymalne oczekiwanie na dostępny limit w jednym żądaniu, domyślnie 60 s |
-
-Certyfikat offline nie służy do logowania. Obsługiwane są klucze RSA i EC, które muszą
-pasować do ważnego certyfikatu. Certyfikat musi mieć odpowiednie uprawnienia do podanego NIP.
-
-Hasła nie przekazuje się w argumentach CLI. `.env`, certyfikaty, pobrane faktury i katalog
-`work/` są pomijane przez Git. Sesje i tokeny są przechowywane wyłącznie w pamięci procesu.
-Ochrona pliku `.env` i konfiguracji klienta MCP należy do właściciela komputera.
-
-## Wybór faktur i formatów
-
-```powershell
-node dist/cli.js --env-file .env list --from 2026-10-01 --to 2026-10-17 --subject cost
-node dist/cli.js --env-file .env download --from 2026-10-01 --to 2026-10-17 --subject sales --seller-nip 5261040828 --out ./work/faktury
-node dist/cli.js --env-file .env download --from 2026-10-01 --to 2026-10-17 --invoice-number "FV/123/2026" --out ./work/wybrane --formats md,pdf
-```
-
-- `cost` oznacza `Subject2`, `sales` oznacza `Subject1`.
-- Daty `YYYY-MM-DD` oznaczają całe dni w strefie `Europe/Warsaw`.
-- Daty z godziną muszą zawierać offset, np. `2026-10-01T12:00:00+02:00`.
-- `--date-type` przyjmuje `Issue`, `Invoicing` lub `PermanentStorage`.
-- Długie okresy są dzielone na okna do 90 dni. Wszystkie strony są pobierane,
-  a wyniki na granicach okien deduplikowane po numerze KSeF.
-- Przy technicznym obcięciu wyników zakres jest dzielony na mniejsze okna.
-  Jeśli podział nie zapewnia kompletności, operacja zgłasza błąd.
-- `--formats md,pdf` również zapisuje XML. Nazwa każdego pliku bazuje na numerze KSeF.
-
-Markdown zawiera dane stron, daty, pozycje, kwotę ogółem oraz wybrane dane płatności.
-Jest formatem uproszczonym: pomija część pól, szczegóły korekt i załączniki.
-Kwoty są przepisywane jako ciągi znaków, bez ponownego obliczania z użyciem liczb zmiennoprzecinkowych.
-Obecny parser MD obsługuje polską strukturę `Faktura`; inne typy dokumentów można zachować w XML.
-
-PDF wykorzystuje układ z niezależnej adaptacji generatora MF. Przekazujemy mu rzeczywisty
-numer KSeF i datę przyjęcia, jeżeli jest dostępna. W tej wersji nie generujemy URL ani kodów QR.
-Wizualizacja nie zastępuje pełnego XML i nie stanowi walidacji XSD ani potwierdzenia podatkowego.
-
-## Limity, kolejka i wznowienie
-
-Klient po zalogowaniu pobiera aktualne limity z `/rate-limits`. Osobne kolejki dla metadanych,
-pobierania XML i pozostałych operacji pilnują okien sekundowych, minutowych i godzinowych.
-Limity globalne są stosowane dodatkowo, jeżeli API je zwróci.
-
-Nie ma stałej pauzy po każdej fakturze. Dostępny limit pozwala pobrać serię dokumentów.
-Po HTTP 429 kolejka respektuje `Retry-After` w sekundach lub jako datę HTTP. Wstrzymuje
-daną grupę, bez blokowania innych grup. Stan lokalnej kolejki dotyczy jednego klienta
-w jednym procesie. Inne aplikacje lub procesy mogą zużywać ten sam limit konta;
-w takim przypadku wiążąca jest odpowiedź KSeF.
-
-Jeżeli oczekiwanie przekracza `KSEF_MAX_WAIT_SECONDS`, eksport zwraca `complete: false`,
-opis błędu i `retryAfterMs`. CLI kończy się kodem 2. Powtórz tę samą operację po wskazanym
-czasie. Możesz zwiększyć budżet oczekiwania, jeżeli świadomie chcesz utrzymać długą kolejkę.
-
-Przy wznowieniu istniejący XML jest porównywany z SHA-256 zwracanym przez KSeF.
-MD jest porównywany z aktualnym widokiem źródłowego XML. PDF utworzony przez ten projekt
-zawiera identyfikator źródłowego XML w metadanych, używany do rozpoznania pasującego pliku.
-To informacja do obsługi pamięci podręcznej, nie podpis cyfrowy ani dowód niezmienności PDF.
-Pliki z inną zawartością lub bez informacji o źródle nie są nadpisywane.
-
-Eksport nie zapisuje manifestu. Wynik jest zwracany jako JSON z liczbą znalezionych,
-przetworzonych, pobranych i wykorzystanych ponownie dokumentów oraz ścieżkami plików.
-Pliki są publikowane atomowo po pełnym zapisie, bez zastępowania istniejącego celu.
-
-## Konwersja lokalnego XML
-
-Nie wymaga logowania ani ustawień KSeF:
-
-```powershell
-node dist/cli.js render faktura.xml --out faktura.md --format md
-node dist/cli.js render faktura.xml --out faktura.pdf --format pdf --ksef-number NUMER_KSEF
-```
-
-## Biblioteka
-
-```typescript
-import { KsefClient, KsefDownloader, settingsFromEnv, invoicePdf } from 'ksef-downloader';
-
-const client = new KsefClient(settingsFromEnv());
-const downloader = new KsefDownloader(client, { pdf: invoicePdf });
-const result = await downloader.export({
-  from: '2026-10-01',
-  to: '2026-10-17',
-  subject: 'Subject2',
-  directory: './faktury',
-  formats: ['xml', 'pdf', 'md'],
-});
-console.log(result);
-```
-
-`client.list()` zwraca metadane. `client.download(numerKsef)` zwraca oryginalne bajty XML
-i hash odpowiedzi. `invoiceMarkdown()` oraz `invoicePdf()` działają także na lokalnych danych.
-Biblioteka nie zależy od CLI ani od uruchomionego MCP.
+Pliki są nazywane numerami KSeF. Ponowne uruchomienie eksportu wykorzystuje istniejące
+dokumenty po sprawdzeniu źródła. Szczegóły formatów i wznawiania opisano w
+[dokumentacji eksportu](docs/export.md).
 
 ## MCP
 
-Po publikacji: `npx ksef-downloader mcp`. Lokalnie: `node dist/cli.js mcp`.
-Przykład konfiguracji klienta MCP:
+Serwer uruchamia polecenie `ksef-downloader mcp`. Przykładowa konfiguracja klienta:
 
 ```json
 {
   "mcpServers": {
     "ksef-downloader": {
-      "command": "node",
-      "args": ["E:/mpc/ksef-downloader/dist/cli.js", "--env-file", "E:/private/ksef.env", "mcp"]
+      "command": "npx",
+      "args": [
+        "-y",
+        "--prefer-online",
+        "ksef-downloader@latest",
+        "--env-file",
+        "/absolute/path/ksef.env",
+        "mcp"
+      ]
     }
   }
 }
 ```
 
-Serwer udostępnia tylko trzy narzędzia:
+Na Windows podaj ścieżkę w postaci `E:/private/ksef.env`. Jeśli klient wymaga pełnej
+ścieżki do programu, wskaż `npx.cmd` z instalacji Node.js.
+Lokalizację cache npm można ustawić w środowisku klienta, np.
+`npm_config_cache=E:/mpc/npm-cache` dla instalacji portable.
+Nowa wersja zostanie wybrana przy kolejnym uruchomieniu serwera MCP.
 
-| Narzędzie              | Zastosowanie                                          |
-| ---------------------- | ----------------------------------------------------- |
-| `list_invoices`        | Pełna lista metadanych dla wybranego okresu i filtrów |
-| `download_invoice_xml` | Pojedynczy XML na podstawie numeru KSeF               |
-| `export_invoices`      | Eksport do folderu w wybranych formatach              |
+| Narzędzie              | Działanie                                                     |
+| ---------------------- | ------------------------------------------------------------- |
+| `list_invoices`        | Pobiera pełną listę metadanych dla wybranego okresu i filtrów |
+| `download_invoice_xml` | Pobiera pojedynczy XML według numeru KSeF                     |
+| `export_invoices`      | Zapisuje faktury we wskazanym folderze i formatach            |
 
-Parametry okresu to `from`, `to`, `subject`, `dateType`, opcjonalnie `sellerNip` i `invoiceNumber`.
-Eksport dodatkowo przyjmuje `directory` oraz `formats`. Przy dużych eksportach zwiększ
-timeout narzędzi w swoim kliencie MCP albo pozostaw krótki budżet oczekiwania i wznawiaj operację.
-STDOUT jest zarezerwowane dla protokołu MCP. Dane certyfikatu i hasło nie są narzędziami MCP.
+## Biblioteka
 
-## Rozwój i testy
+```ts
+import { KsefClient, KsefDownloader, settingsFromEnv, invoicePdf } from 'ksef-downloader';
 
-```powershell
-npm run typecheck
-npm test
-npm run test:coverage
-npm run build
-npm pack --dry-run
+const downloader = new KsefDownloader(new KsefClient(settingsFromEnv()), { pdf: invoicePdf });
+const result = await downloader.export({
+  from: '2026-10-01',
+  to: '2026-10-17',
+  directory: './faktury',
+  formats: ['xml', 'pdf', 'md'],
+});
 ```
 
-`src/` zawiera bibliotekę oraz cienkie adaptery `cli.ts` i `mcp.ts`.
-Testy offline używają sztucznych faktur i certyfikatów tworzonych podczas testu.
-Nie wymagają konta KSeF. CI jest przygotowane dla Windows/Linux oraz Node 22/24;
-te środowiska zostaną sprawdzone po uruchomieniu workflow w GitHub.
-Pomiar pokrycia obejmuje bibliotekę. CLI i MCP mają osobne testy integracyjne adapterów.
+`KsefClient.list()` zwraca metadane, a `KsefClient.download()` oryginalne bajty XML.
+Funkcje `invoiceMarkdown()` i `invoicePdf()` przyjmują również lokalne dokumenty.
 
-Przed publikacją należy wybrać docelową nazwę i właściciela pakietu, uzupełnić adres
-repozytorium w `package.json`, przejrzeć licencję, uruchomić `npm run check` i sprawdzić
-zawartość `npm pack`. Publikacja w GitHub i npm jest osobnym krokiem.
+## Rozwój
 
-## Źródła
+```sh
+npm ci
+npm run dev -- --help
+npm run check
+```
 
-- [Oficjalne API KSeF](https://api.ksef.mf.gov.pl/docs/v2)
-- [Uwierzytelnianie](https://github.com/CIRFMF/ksef-api/blob/main/uwierzytelnianie.md)
-- [Generator PDF dla Node.js](https://github.com/mdabrowski25/ksef-pdf)
-- [Licencje zależności](THIRD_PARTY_NOTICES.md)
+Biblioteka znajduje się w `src/`; `cli.ts` i `mcp.ts` udostępniają ją przez CLI i MCP.
+Testy wykorzystują syntetyczne faktury i certyfikaty. CI obejmuje Windows i Linux oraz
+Node.js 22 i 24.
+
+[Wydawanie wersji i lokalna praca z agentami](docs/releases.md).
+
+## Licencja
+
+[MIT](LICENSE). Licencje głównych zależności opisano w [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

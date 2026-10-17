@@ -1,9 +1,28 @@
 {
   "name": "ksef-downloader",
   "version": "0.1.0",
-  "description": "Read-only KSeF client, CLI and MCP server with XML, Markdown and MF PDF export",
+  "description": "Download KSeF invoices as XML, PDF and Markdown through a Node.js library, CLI and MCP server",
   "type": "module",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kucharskill/ksef-downloader.git"
+  },
+  "homepage": "https://github.com/kucharskill/ksef-downloader#readme",
+  "bugs": {
+    "url": "https://github.com/kucharskill/ksef-downloader/issues"
+  },
+  "keywords": [
+    "ksef",
+    "invoice",
+    "mcp",
+    "cli",
+    "pdf",
+    "poland"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
   "engines": {
     "node": ">=22.14"
   },
@@ -18,6 +37,7 @@
   },
   "files": [
     "dist",
+    "docs",
     "README.md",
     "LICENSE",
     "THIRD_PARTY_NOTICES.md"
@@ -29,6 +49,8 @@
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "check": "npm run typecheck && npm run test:coverage && npm run build",
+    "release:prepare": "npm run check && node scripts/prepare-release.mjs",
+    "release:publish": "node scripts/publish-release.mjs",
     "prepack": "npm run build"
   },
   "dependencies": {
