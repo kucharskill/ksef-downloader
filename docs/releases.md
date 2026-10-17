@@ -12,10 +12,11 @@ a `npm run check` sprawdza typy, testy i budowanie.
 Agenci korzystają z opublikowanej wersji:
 
 ```sh
-npx -y --prefer-online ksef-downloader@latest --env-file /absolute/path/ksef.env mcp
+npx -y --prefer-online ksef-downloader@latest mcp
 ```
 
-Po aktualizacji paczki wystarczy ponownie uruchomić serwer MCP. `npx` sprawdzi wskazanie
+Ustawienia KSeF przekazujemy w sekcji `env` konfiguracji klienta MCP, jak w przykładzie
+w README. Po aktualizacji paczki wystarczy ponownie uruchomić serwer MCP. `npx` sprawdzi wskazanie
 `latest`, a potrzebne pliki pobierze przez npm. Działający proces pozostaje przy wersji,
 z którą został uruchomiony. Zasady rozwiązywania wersji i pamięci podręcznej opisuje
 [dokumentacja npm exec](https://docs.npmjs.com/cli/v11/commands/npm-exec/).

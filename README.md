@@ -77,21 +77,23 @@ Serwer uruchamia polecenie `ksef-downloader mcp`. Przykładowa konfiguracja klie
   "mcpServers": {
     "ksef-downloader": {
       "command": "npx",
-      "args": [
-        "-y",
-        "--prefer-online",
-        "ksef-downloader@latest",
-        "--env-file",
-        "/absolute/path/ksef.env",
-        "mcp"
-      ]
+      "args": ["-y", "--prefer-online", "ksef-downloader@latest", "mcp"],
+      "env": {
+        "KSEF_ENVIRONMENT": "test",
+        "KSEF_NIP": "YOUR_COMPANY_NIP",
+        "KSEF_CERT_PATH": "C:/certificates/authentication.crt",
+        "KSEF_KEY_PATH": "C:/certificates/authentication.key",
+        "KSEF_KEY_PASSWORD": "YOUR_PRIVATE_KEY_PASSWORD"
+      }
     }
   }
 }
 ```
 
-Na Windows podaj ścieżkę w postaci `E:/private/ksef.env`. Jeśli klient wymaga pełnej
-ścieżki do programu, wskaż `npx.cmd` z instalacji Node.js.
+Klient przekazuje wartości z `env` do procesu MCP. Ścieżki certyfikatu i klucza powinny
+być bezwzględne. Na Windows można użyć zapisu `E:/certificates/authentication.crt`.
+Jeśli klient wymaga pełnej ścieżki do programu, wskaż `npx.cmd` z instalacji Node.js.
+Opcja `--env-file` pozwala współdzielić osobny plik ustawień z CLI.
 Lokalizację cache npm można ustawić w środowisku klienta, np.
 `npm_config_cache=E:/mpc/npm-cache` dla instalacji portable.
 Nowa wersja zostanie wybrana przy kolejnym uruchomieniu serwera MCP.
