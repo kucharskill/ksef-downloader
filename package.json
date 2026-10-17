@@ -37,7 +37,8 @@
   },
   "files": [
     "dist",
-    "docs",
+    "docs/export.md",
+    "docs/releases.md",
     "README.md",
     "LICENSE",
     "THIRD_PARTY_NOTICES.md"
