@@ -11,6 +11,10 @@ function escape(value: string): string {
 
 export function invoiceMarkdown(xml: Uint8Array, ksefNumber: string): string {
   const invoice = parseInvoice(xml);
+  const omitted = [
+    ...(invoice.hasCorrectionDetails ? ['szczegóły korekty'] : []),
+    ...(invoice.hasAttachment ? ['załącznik'] : []),
+  ];
   const party = (title: string, value: Party): string[] => [
     `## ${title}`,
     '',
@@ -52,7 +56,12 @@ export function invoiceMarkdown(xml: Uint8Array, ksefNumber: string): string {
     ...(invoice.notes.length
       ? ['## Dodatkowe informacje', '', ...invoice.notes.map((note) => `- ${escape(note)}`), '']
       : []),
-    'Uproszczona wizualizacja. Pomija część pól, w tym szczegóły korekt i załączniki. Pełne dane znajdują się w źródłowym XML.',
+    ...(omitted.length
+      ? [
+          `W tym widoku MD pominięto dane obecne w źródłowym XML: ${omitted.join(' i ')}. Sprawdź je w XML.`,
+          '',
+        ]
+      : []),
     '',
   ];
   return rows.join('\n');

@@ -28,6 +28,8 @@ export interface Invoice {
   paymentDue: string[];
   bankAccounts: string[];
   notes: string[];
+  hasCorrectionDetails: boolean;
+  hasAttachment: boolean;
 }
 
 export function xmlHash(xml: Uint8Array): string {
@@ -66,6 +68,32 @@ const list = (value: unknown): unknown[] =>
   value == null ? [] : Array.isArray(value) ? value : [value];
 const text = (value: unknown): string =>
   typeof value === 'string' || typeof value === 'number' ? String(value) : '';
+
+function hasContent(value: unknown): boolean {
+  if (Array.isArray(value)) return value.some(hasContent);
+  if (value && typeof value === 'object')
+    return Object.entries(value).some(([key, child]) => !key.startsWith('@_') && hasContent(child));
+  return text(value).trim().length > 0;
+}
+
+function hasCorrectionDetails(fa: Node): boolean {
+  const fields = [
+    'PrzyczynaKorekty',
+    'TypKorekty',
+    'DaneFaKorygowanej',
+    'OkresFaKorygowanej',
+    'NrFaKorygowany',
+    'Podmiot1K',
+    'Podmiot2K',
+    'P_15ZK',
+    'KursWalutyZK',
+  ];
+  return (
+    fields.some((field) => hasContent(fa[field])) ||
+    list(fa.FaWiersz).some((row) => hasContent(object(row).StanPrzed)) ||
+    list(object(fa.Zamowienie).ZamowienieWiersz).some((row) => hasContent(object(row).StanPrzedZ))
+  );
+}
 
 function party(value: unknown): Party {
   const node = object(value),
@@ -120,6 +148,8 @@ export function parseInvoice(xml: Uint8Array): Invoice {
     bankAccounts: list(payment.RachunekBankowy)
       .map((v) => text(object(v).NrRB))
       .filter(Boolean),
+    hasCorrectionDetails: hasCorrectionDetails(fa),
+    hasAttachment: hasContent(root.Zalacznik),
     notes: list(fa.DodatkowyOpis)
       .map((v) => {
         const note = object(v);

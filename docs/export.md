@@ -18,7 +18,9 @@ Każdy eksport zachowuje oryginalny XML. Opcja `--formats md,pdf` dodaje oba wid
 
 Markdown obsługuje polskie dokumenty ze strukturą `Faktura`. Obejmuje dane stron,
 daty, pozycje, kwotę ogółem oraz wybrane dane płatności. Szczegóły korekt i załączniki
-pozostają w XML. Wartości kwot są przepisywane jako tekst.
+pozostają w XML. Gdy XML zawiera takie dane, widok MD wskazuje, które z nich pominięto.
+Komunikat opiera się na zawartości pól korekty i sekcji załącznika, a nie na samym
+rodzaju faktury. Wartości kwot są przepisywane jako tekst.
 
 PDF powstaje lokalnie przez `@mdab25/ksef-pdf` 1.1.1, niezależną adaptację generatora MF.
 Zawiera numer KSeF i datę przyjęcia, jeśli jest dostępna. Obsługa kodów QR pozostaje poza
