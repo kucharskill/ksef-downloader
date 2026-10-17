@@ -44,6 +44,16 @@ lub z lokalnego archiwum `.tgz`. Pozwala to zachować zwykłe MCP agentów na wy
    Pierwsza publikacja przez nowe powiązanie musi nastąpić w ciągu dwóch dni od jego utworzenia.
    Szczegóły wymagań i OIDC: [Trusted publishing](https://docs.npmjs.com/trusted-publishers/).
 
+Powiązanie można też dodać przez CLI npm 11.15.0 lub nowsze:
+
+```sh
+npm trust github ksef-downloader --repo kucharskill/ksef-downloader --file release.yml --allow-publish
+```
+
+Polecenie wymaga potwierdzenia 2FA. Po zapisaniu powiązania wydaj nową wersję przez
+GitHub Release, aby sprawdzić publikację i aktywować powiązanie przed jego wygaśnięciem.
+CLI i MCP odczytują numer wersji z `package.json`.
+
 Workflow używa GitHub-hosted runnera z Node.js 24 i wymaga npm co najmniej 11.5.1.
 Adres repozytorium w `package.json` musi odpowiadać repozytorium publikującemu.
 Publikacja to osobna operacja od przygotowania archiwum.

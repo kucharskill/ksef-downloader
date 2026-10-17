@@ -9,6 +9,7 @@ import { verifyXml } from './invoice.js';
 import { existingFile, writeNewFile } from './files.js';
 import { resolve, join } from 'node:path';
 import { mkdir } from 'node:fs/promises';
+import { version } from './version.js';
 
 const query = {
   from: z.string().describe('YYYY-MM-DD (Europe/Warsaw) or ISO datetime with offset'),
@@ -24,7 +25,7 @@ const query = {
 
 export function createMcpServer(client = new KsefClient(settingsFromEnv())): McpServer {
   const server = new McpServer(
-    { name: 'ksef-downloader', version: '0.1.0' },
+    { name: 'ksef-downloader', version },
     {
       instructions:
         'Read-only KSeF downloader. Subject2 means cost invoices. Always preserves original XML. PDF and simplified MD are optional derived views. No invoice creation or submission tools.',

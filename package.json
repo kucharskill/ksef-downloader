@@ -1,6 +1,6 @@
 {
   "name": "ksef-downloader",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Download KSeF invoices as XML, PDF and Markdown through a Node.js library, CLI and MCP server",
   "type": "module",
   "license": "MIT",

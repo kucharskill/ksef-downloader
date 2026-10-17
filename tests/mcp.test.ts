@@ -1,6 +1,6 @@
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
@@ -21,6 +21,8 @@ describe('MCP adapter', () => {
     await server.connect(a);
     await client.connect(b);
     try {
+      const metadata = JSON.parse(await readFile('package.json', 'utf8'));
+      expect(client.getServerVersion()?.version).toBe(metadata.version);
       expect((await client.listTools()).tools.map((t) => t.name).sort()).toEqual([
         'download_invoice_xml',
         'export_invoices',

@@ -7,6 +7,11 @@ import { describe, expect, it } from 'vitest';
 const run = promisify(execFile);
 
 describe('CLI adapter', () => {
+  it('reports the package version', async () => {
+    const metadata = JSON.parse(await readFile('package.json', 'utf8'));
+    const { stdout } = await run(process.execPath, ['--import', 'tsx', 'src/cli.ts', '--version']);
+    expect(stdout.trim()).toBe(metadata.version);
+  });
   it('provides a short command with download, render and MCP subcommands', async () => {
     const { stdout } = await run(process.execPath, ['--import', 'tsx', 'src/cli.ts', '--help']);
     expect(stdout).toContain('download');

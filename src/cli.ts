@@ -9,11 +9,12 @@ import { invoicePdf } from './pdf.js';
 import { invoiceMarkdown } from './markdown.js';
 import { verifyXml } from './invoice.js';
 import { writeNewFile } from './files.js';
+import { version } from './version.js';
 import type { DateType, InvoiceQuery, OutputFormat, Subject } from './types.js';
 
 const program = new Command()
   .name('ksef-downloader')
-  .version('0.1.0')
+  .version(version)
   .description('Download KSeF invoices as original XML and optional PDF/Markdown views')
   .option('--env-file <path>', 'Load environment variables from a private local file')
   .hook('preAction', () => {
