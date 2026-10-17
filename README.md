@@ -1,24 +1,19 @@
 # KSeF Downloader
 
-Pobieranie faktur z KSeF jako XML, PDF i Markdown. Biblioteka TypeScript, narzędzie CLI
-i serwer MCP dla Node.js 22.14+.
+Pobiera faktury z KSeF i zapisuje je jako XML, PDF lub Markdown. Dostępny jako CLI,
+serwer MCP i biblioteka TypeScript. Wymaga Node.js 22.14+.
 
-XML jest zapisywany w oryginalnej postaci. Na jego podstawie powstają opcjonalne
-wizualizacje PDF i uproszczone pliki Markdown. Klient obsługuje logowanie certyfikatem,
-odświeżanie sesji, stronicowanie wyników i limity API.
-
-**Status:** wersja rozwojowa, przed pierwszą publikacją w npm.
+Obsługuje logowanie certyfikatem KSeF, automatyczne odświeżanie sesji i wznawianie
+eksportu. Oryginalny XML jest zachowywany także przy wyborze PDF lub Markdown.
 
 ## Szybki start
-
-Po publikacji pakietu:
 
 ```sh
 npx -y --prefer-online ksef-downloader@latest --env-file .env download --from 2026-10-01 --to 2026-10-17 --out ./faktury --formats xml,pdf,md
 ```
 
-`@latest` wybiera bieżące wydanie, a `--prefer-online` sprawdza aktualność danych w npm.
-Numer konkretnej wersji, np. `@0.1.0`, pozwala pozostać przy wybranym wydaniu.
+Polecenie uruchamia najnowsze wydanie. Aby wybrać konkretną wersję, zastąp `@latest`
+jej numerem, np. `@0.1.0`.
 
 ## Konfiguracja
 
@@ -32,10 +27,9 @@ KSEF_KEY_PATH=C:/certificates/authentication.key
 KSEF_KEY_PASSWORD=YOUR_PRIVATE_KEY_PASSWORD
 ```
 
-`KSEF_ENVIRONMENT` przyjmuje `test`, `demo` lub `production`. Domyślne środowisko to `test`.
-Do logowania służy certyfikat uwierzytelniający KSeF wraz z zaszyfrowanym kluczem PEM
-typu RSA lub EC. Podmiot wskazany przez NIP musi być dostępny dla właściciela certyfikatu.
-Plik z konfiguracją przechowuj poza katalogami przeznaczonymi do publikacji.
+Środowiska: `test` (domyślne), `demo`, `production`. Logowanie wymaga certyfikatu
+uwierzytelniającego, odpowiadającego mu klucza PEM (RSA lub EC) i uprawnień do podanego NIP.
+Plik z hasłem przechowuj poza repozytorium.
 
 ## CLI
 
@@ -54,9 +48,9 @@ npx -y --prefer-online ksef-downloader@latest render faktura.xml --out faktura.p
 ```
 
 Domyślnie pobierane są faktury kosztowe. Opcja `--subject sales` wybiera sprzedażowe.
-Dostępne filtry to `--seller-nip`, `--invoice-number` i `--date-type`
-(`Issue`, `Invoicing`, `PermanentStorage`). Daty kalendarzowe są interpretowane w strefie
-`Europe/Warsaw`; daty z godziną wymagają jawnego offsetu.
+Filtry: `--seller-nip`, `--invoice-number`, `--date-type` (`Issue`, `Invoicing`,
+`PermanentStorage`). Daty bez godziny obejmują cały dzień w strefie `Europe/Warsaw`.
+Przy podawaniu godziny dodaj offset, np. `2026-10-01T12:00:00+02:00`.
 
 | Format | Zawartość                                                                                                          |
 | ------ | ------------------------------------------------------------------------------------------------------------------ |
@@ -64,13 +58,12 @@ Dostępne filtry to `--seller-nip`, `--invoice-number` i `--date-type`
 | PDF    | Wizualizacja oparta na generatorze MF, przez pakiet [`@mdab25/ksef-pdf`](https://github.com/mdabrowski25/ksef-pdf) |
 | MD     | Dane stron, daty, pozycje, kwota ogółem i wybrane informacje o płatności                                           |
 
-Pliki są nazywane numerami KSeF. Ponowne uruchomienie eksportu wykorzystuje istniejące
-dokumenty po sprawdzeniu źródła. Szczegóły formatów i wznawiania opisano w
-[dokumentacji eksportu](docs/export.md).
+Nazwy plików odpowiadają numerom KSeF. Przy ponownym eksporcie program sprawdza
+istniejące pliki i pobiera brakujące. [Formaty, limity i wznawianie eksportu](docs/export.md).
 
 ## MCP
 
-Serwer uruchamia polecenie `ksef-downloader mcp`. Przykładowa konfiguracja klienta:
+Dodaj serwer do konfiguracji klienta MCP:
 
 ```json
 {
@@ -90,13 +83,9 @@ Serwer uruchamia polecenie `ksef-downloader mcp`. Przykładowa konfiguracja klie
 }
 ```
 
-Klient przekazuje wartości z `env` do procesu MCP. Ścieżki certyfikatu i klucza powinny
-być bezwzględne. Na Windows można użyć zapisu `E:/certificates/authentication.crt`.
-Jeśli klient wymaga pełnej ścieżki do programu, wskaż `npx.cmd` z instalacji Node.js.
-Opcja `--env-file` pozwala współdzielić osobny plik ustawień z CLI.
-Lokalizację cache npm można ustawić w środowisku klienta, np.
-`npm_config_cache=E:/mpc/npm-cache` dla instalacji portable.
-Nowa wersja zostanie wybrana przy kolejnym uruchomieniu serwera MCP.
+Podaj bezwzględne ścieżki certyfikatu i klucza. Na Windows można użyć zapisu
+`C:/certificates/authentication.crt`. Jeśli klient wymaga pełnej ścieżki do programu,
+wskaż `npx.cmd` z instalacji Node.js. Aktualizacja paczki jest uwzględniana po restarcie MCP.
 
 | Narzędzie              | Działanie                                                     |
 | ---------------------- | ------------------------------------------------------------- |
@@ -129,11 +118,8 @@ npm run dev -- --help
 npm run check
 ```
 
-Biblioteka znajduje się w `src/`; `cli.ts` i `mcp.ts` udostępniają ją przez CLI i MCP.
-Testy wykorzystują syntetyczne faktury i certyfikaty. CI obejmuje Windows i Linux oraz
-Node.js 22 i 24.
-
-[Wydawanie wersji i lokalna praca z agentami](docs/releases.md).
+CI uruchamia testy na Windows i Linux dla Node.js 22 i 24.
+[Wydawanie wersji](docs/releases.md).
 
 ## Licencja
 
