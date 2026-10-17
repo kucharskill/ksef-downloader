@@ -1,0 +1,57 @@
+{
+  "name": "ksef-downloader",
+  "version": "0.1.0",
+  "description": "Read-only KSeF client, CLI and MCP server with XML, Markdown and MF PDF export",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.14"
+  },
+  "bin": {
+    "ksef-downloader": "dist/cli.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "THIRD_PARTY_NOTICES.md"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "dev": "tsx src/cli.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "check": "npm run typecheck && npm run test:coverage && npm run build",
+    "prepack": "npm run build"
+  },
+  "dependencies": {
+    "@mdab25/ksef-pdf": "1.1.1",
+    "@modelcontextprotocol/sdk": "^1.28.0",
+    "@xmldom/xmldom": "^0.9.12",
+    "commander": "^14.0.0",
+    "fast-xml-parser": "^5.3.0",
+    "luxon": "^3.7.0",
+    "pdf-lib": "1.17.1",
+    "xadesjs": "2.6.8",
+    "xpath": "^0.0.34",
+    "zod": "^3.25.0"
+  },
+  "devDependencies": {
+    "@peculiar/x509": "^2.2.0",
+    "@types/luxon": "^3.7.0",
+    "@types/node": "^22.0.0",
+    "@vitest/coverage-v8": "^5.0.5",
+    "prettier": "^3.9.10",
+    "reflect-metadata": "^0.2.2",
+    "tsx": "^4.20.0",
+    "typescript": "^5.9.0",
+    "vitest": "^5.0.5"
+  }
+}

@@ -1,0 +1,14 @@
+node_modules/
+dist/
+coverage/
+work/
+vendor/
+.env
+.env.*
+!.env.example
+*.crt
+*.key
+*.pfx
+*.p12
+*.tgz
+*.log
