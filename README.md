@@ -117,16 +117,9 @@ const result = await downloader.export({
 `KsefClient.list()` returns metadata; `KsefClient.download()` returns the original
 XML bytes. `invoiceMarkdown()` and `invoicePdf()` also accept local documents.
 
-## Development
+## Versions
 
-```sh
-npm ci
-npm run dev -- --help
-npm run check
-```
-
-CI checks Windows and Linux with Node.js 22 and 24.
-See [releases](docs/releases.md) for distribution and version selection.
+See [releases](docs/releases.md) for version selection and updates.
 
 ## License
 
