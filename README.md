@@ -1,23 +1,27 @@
 # KSeF Downloader
 
-Pobiera faktury z KSeF i zapisuje je jako XML, PDF lub Markdown. Dostępny jako CLI,
-serwer MCP i biblioteka TypeScript. Wymaga Node.js 22.14+.
+Download invoices from Poland's KSeF system as XML, PDF and Markdown for local
+archiving and review. Use the CLI for exports, connect the MCP server to your
+client, or integrate the TypeScript library into an application.
 
-Obsługuje logowanie certyfikatem KSeF, automatyczne odświeżanie sesji i wznawianie
-eksportu. Oryginalny XML jest zachowywany także przy wyborze PDF lub Markdown.
+Supports certificate authentication, session refresh and resumable exports.
+Every export preserves the original XML alongside any PDF or Markdown views.
+Requires Node.js 22.14 or later.
 
-## Szybki start
+## Quick start
+
+Set up your [credentials](#configuration), then download invoices:
 
 ```sh
-npx -y --prefer-online ksef-downloader@latest --env-file .env download --from 2026-10-01 --to 2026-10-17 --out ./faktury --formats xml,pdf,md
+npx -y --prefer-online ksef-downloader@latest --env-file /path/to/ksef.env download --from 2026-10-01 --to 2026-10-17 --out ./invoices --formats xml,pdf,md
 ```
 
-Polecenie uruchamia najnowsze wydanie. Aby wybrać konkretną wersję, zastąp `@latest`
-jej numerem, np. `@0.1.0`.
+`@latest` selects the current stable release when the command starts. Replace it
+with a version such as `@0.1.1` to select a specific release.
 
-## Konfiguracja
+## Configuration
 
-Ustaw zmienne środowiskowe lub zapisz je w pliku wskazanym przez `--env-file`:
+Set environment variables or put them in a file passed through `--env-file`:
 
 ```dotenv
 KSEF_ENVIRONMENT=test
@@ -27,43 +31,45 @@ KSEF_KEY_PATH=C:/certificates/authentication.key
 KSEF_KEY_PASSWORD=YOUR_PRIVATE_KEY_PASSWORD
 ```
 
-Środowiska: `test` (domyślne), `demo`, `production`. Logowanie wymaga certyfikatu
-uwierzytelniającego, odpowiadającego mu klucza PEM (RSA lub EC) i uprawnień do podanego NIP.
-Plik z hasłem przechowuj poza repozytorium.
+Available environments are `test` (default), `demo` and `production`.
+Authentication requires a KSeF authentication certificate, its matching RSA or EC
+PEM private key, and permissions for the specified company NIP. Keep credentials
+outside your source repository.
 
 ## CLI
 
 ```sh
-# Sprawdzenie logowania
-npx -y --prefer-online ksef-downloader@latest --env-file .env auth-check
+# Check authentication
+npx -y --prefer-online ksef-downloader@latest --env-file /path/to/ksef.env auth-check
 
-# Lista faktur kosztowych
-npx -y --prefer-online ksef-downloader@latest --env-file .env list --from 2026-10-01 --to 2026-10-17
+# List purchase invoices
+npx -y --prefer-online ksef-downloader@latest --env-file /path/to/ksef.env list --from 2026-10-01 --to 2026-10-17
 
-# Pobranie XML i wizualizacji
-npx -y --prefer-online ksef-downloader@latest --env-file .env download --from 2026-10-01 --to 2026-10-17 --out ./faktury --formats xml,pdf,md
+# Download XML with PDF and Markdown views
+npx -y --prefer-online ksef-downloader@latest --env-file /path/to/ksef.env download --from 2026-10-01 --to 2026-10-17 --out ./invoices --formats xml,pdf,md
 
-# Konwersja lokalnego XML
-npx -y --prefer-online ksef-downloader@latest render faktura.xml --out faktura.pdf --format pdf
+# Render a local XML file
+npx -y --prefer-online ksef-downloader@latest render invoice.xml --out invoice.pdf --format pdf
 ```
 
-Domyślnie pobierane są faktury kosztowe. Opcja `--subject sales` wybiera sprzedażowe.
-Filtry: `--seller-nip`, `--invoice-number`, `--date-type` (`Issue`, `Invoicing`,
-`PermanentStorage`). Daty bez godziny obejmują cały dzień w strefie `Europe/Warsaw`.
-Przy podawaniu godziny dodaj offset, np. `2026-10-01T12:00:00+02:00`.
+Purchase invoices are selected by default. Use `--subject sales` for sales
+invoices. Additional filters are `--seller-nip`, `--invoice-number` and
+`--date-type` (`Issue`, `Invoicing`, `PermanentStorage`). Date-only values include
+the full day in `Europe/Warsaw`. Include an offset with timestamps, for example
+`2026-10-01T12:00:00+02:00`.
 
-| Format | Zawartość                                                                                                          |
-| ------ | ------------------------------------------------------------------------------------------------------------------ |
-| XML    | Oryginalny dokument z KSeF, zapisywany przy każdym eksporcie                                                       |
-| PDF    | Wizualizacja oparta na generatorze MF, przez pakiet [`@mdab25/ksef-pdf`](https://github.com/mdabrowski25/ksef-pdf) |
-| MD     | Dane stron, daty, pozycje, kwota ogółem i wybrane informacje o płatności                                           |
+| Format | Contents                                                                                                      |
+| ------ | ------------------------------------------------------------------------------------------------------------- |
+| XML    | Original KSeF document, preserved with every export                                                           |
+| PDF    | Invoice view based on the MF generator through [`@mdab25/ksef-pdf`](https://github.com/mdabrowski25/ksef-pdf) |
+| MD     | Seller and buyer details, dates, line items, total and selected payment information, with Polish labels       |
 
-Nazwy plików odpowiadają numerom KSeF. Przy ponownym eksporcie program sprawdza
-istniejące pliki i pobiera brakujące. [Formaty, limity i wznawianie eksportu](docs/export.md).
+Files are named after their KSeF numbers. Repeat an export to check existing
+files and download missing ones. See [formats, limits and resuming](docs/export.md).
 
 ## MCP
 
-Dodaj serwer do konfiguracji klienta MCP:
+Add the server to your MCP client's configuration:
 
 ```json
 {
@@ -83,17 +89,18 @@ Dodaj serwer do konfiguracji klienta MCP:
 }
 ```
 
-Podaj bezwzględne ścieżki certyfikatu i klucza. Na Windows można użyć zapisu
-`C:/certificates/authentication.crt`. Jeśli klient wymaga pełnej ścieżki do programu,
-wskaż `npx.cmd` z instalacji Node.js. Aktualizacja paczki jest uwzględniana po restarcie MCP.
+Use absolute paths for the certificate and key. Windows paths can use forward
+slashes, as in `C:/certificates/authentication.crt`. If your client needs an
+absolute executable path, point it to `npx.cmd` in your Node.js installation.
+Restart the MCP server to pick up a newly published version.
 
-| Narzędzie              | Działanie                                                     |
-| ---------------------- | ------------------------------------------------------------- |
-| `list_invoices`        | Pobiera pełną listę metadanych dla wybranego okresu i filtrów |
-| `download_invoice_xml` | Pobiera pojedynczy XML według numeru KSeF                     |
-| `export_invoices`      | Zapisuje faktury we wskazanym folderze i formatach            |
+| Tool                   | Operation                                            |
+| ---------------------- | ---------------------------------------------------- |
+| `list_invoices`        | List invoice metadata for a period and filters       |
+| `download_invoice_xml` | Download one XML document by KSeF number             |
+| `export_invoices`      | Save invoices in the requested directory and formats |
 
-## Biblioteka
+## Library
 
 ```ts
 import { KsefClient, KsefDownloader, settingsFromEnv, invoicePdf } from 'ksef-downloader';
@@ -102,15 +109,15 @@ const downloader = new KsefDownloader(new KsefClient(settingsFromEnv()), { pdf: 
 const result = await downloader.export({
   from: '2026-10-01',
   to: '2026-10-17',
-  directory: './faktury',
+  directory: './invoices',
   formats: ['xml', 'pdf', 'md'],
 });
 ```
 
-`KsefClient.list()` zwraca metadane, a `KsefClient.download()` oryginalne bajty XML.
-Funkcje `invoiceMarkdown()` i `invoicePdf()` przyjmują również lokalne dokumenty.
+`KsefClient.list()` returns metadata; `KsefClient.download()` returns the original
+XML bytes. `invoiceMarkdown()` and `invoicePdf()` also accept local documents.
 
-## Rozwój
+## Development
 
 ```sh
 npm ci
@@ -118,9 +125,9 @@ npm run dev -- --help
 npm run check
 ```
 
-CI uruchamia testy na Windows i Linux dla Node.js 22 i 24.
-[Wydawanie wersji](docs/releases.md).
+CI checks Windows and Linux with Node.js 22 and 24.
+See [releases](docs/releases.md) for distribution and version selection.
 
-## Licencja
+## License
 
-[MIT](LICENSE). Licencje głównych zależności opisano w [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+[MIT](LICENSE). See [third-party notices](THIRD_PARTY_NOTICES.md) for dependency licenses.

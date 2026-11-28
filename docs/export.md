@@ -1,60 +1,67 @@
-# Eksport faktur
+# Invoice exports
 
-## Wyszukiwanie
+## Search
 
-Daty `YYYY-MM-DD` obejmują całe dni w strefie `Europe/Warsaw`. Daty z godziną muszą
-zawierać offset, np. `2026-10-01T12:00:00+02:00`.
+Dates in `YYYY-MM-DD` format include full days in `Europe/Warsaw`. Timestamps must
+include an offset, for example `2026-10-01T12:00:00+02:00`.
 
-`Subject2` oznacza faktury kosztowe, a `Subject1` sprzedażowe. Biblioteka i MCP obsługują
-także `Subject3` i `SubjectAuthorized`. W CLI dostępne są skróty `cost` i `sales`.
+`Subject2` selects purchase invoices and `Subject1` selects sales invoices. The
+library and MCP also support `Subject3` and `SubjectAuthorized`. The CLI accepts
+the aliases `cost` and `sales`.
 
-Okresy są dzielone na okna do 90 dni. Klient pobiera wszystkie strony i łączy wyniki
-według numerów KSeF. Techniczne obcięcie odpowiedzi powoduje dalszy podział zakresu.
-Jeśli kompletności nie da się potwierdzić, eksport zwraca błąd.
+The client splits a period into windows of up to 90 days, retrieves all pages,
+and combines results by KSeF number. A truncated API response causes the window
+to be split further. If completeness cannot be established, the export reports
+an error.
 
-## Formaty
+## Formats
 
-Każdy eksport zachowuje oryginalny XML. Opcja `--formats md,pdf` dodaje oba widoki.
+Every export preserves the original XML. `--formats md,pdf` adds both views.
 
-Markdown obsługuje polskie dokumenty ze strukturą `Faktura`. Obejmuje dane stron,
-daty, pozycje, kwotę ogółem oraz wybrane dane płatności. Szczegóły korekt i załączniki
-pozostają w XML. Gdy XML zawiera takie dane, widok MD wskazuje, które z nich pominięto.
-Komunikat opiera się na zawartości pól korekty i sekcji załącznika, a nie na samym
-rodzaju faktury. Wartości kwot są przepisywane jako tekst.
+Markdown supports Polish invoice documents with the `Faktura` structure. It
+includes seller and buyer details, dates, line items, the total and selected
+payment information. Labels are in Polish. Correction details and attachments
+remain in XML. When those fields contain data, the Markdown view identifies the
+omitted categories. An invoice's correction type alone does not trigger the
+message. Amounts are copied as text.
 
-PDF powstaje lokalnie przez `@mdab25/ksef-pdf` 1.1.1, niezależną adaptację generatora MF.
-Zawiera numer KSeF i datę przyjęcia, jeśli jest dostępna. Obsługa kodów QR pozostaje poza
-zakresem tej wersji. Generowanie widoku i walidacja XSD są odrębnymi operacjami.
+PDF is rendered locally through `@mdab25/ksef-pdf` 1.1.1, an independent Node.js
+adaptation of the MF generator. The view includes the KSeF number and acquisition
+date when available. This integration does not supply QR codes. Rendering a view
+and validating XML against an XSD are separate operations.
 
-## Kolejka
+## Rate limits
 
-Po zalogowaniu klient odczytuje bieżące limity z `/rate-limits`. Kolejki dla metadanych,
-XML i pozostałych operacji kontrolują okna sekundowe, minutowe i godzinowe.
-Uwzględniają też globalne limity zwracane przez API.
+After authentication, the client reads current limits from `/rate-limits`.
+Queues for metadata, XML and other operations track per-second, per-minute and
+per-hour windows, including global limits returned by the API.
 
-Dostępny limit pozwala wykonać serię żądań. Po HTTP 429 wskazana grupa czeka zgodnie
-z `Retry-After`, podanym w sekundach lub jako data HTTP. Stan kolejki dotyczy jednego
-klienta w jednym procesie. Gdy konto jest używane również przez inne aplikacje,
-odpowiedź API uwzględnia ich wykorzystanie limitu.
+Available capacity allows a burst of requests. After HTTP 429, the affected
+group waits according to `Retry-After`, expressed as seconds or an HTTP date.
+Queue state belongs to one client in one process. The API response also reflects
+usage by other applications sharing the account.
 
-`KSEF_MAX_WAIT_SECONDS` określa budżet oczekiwania w pojedynczym żądaniu, domyślnie 60 s.
-Po jego przekroczeniu eksport zwraca częściowy wynik i czas do wznowienia.
+`KSEF_MAX_WAIT_SECONDS` sets the maximum wait for a single request, defaulting to
+60 seconds. If that budget is exceeded, the export returns a partial result
+with information on when to resume.
 
-## Wznawianie
+## Resuming
 
-Powtórz tę samą operację z tym samym folderem docelowym:
+Repeat the same operation with the same output directory:
 
-- XML jest sprawdzany przez porównanie SHA-256 z metadanymi KSeF;
-- MD jest porównywany z widokiem wygenerowanym z XML;
-- PDF jest rozpoznawany po numerze KSeF i hashu źródła zapisanych w metadanych.
+- XML is checked against the SHA-256 hash in KSeF metadata.
+- Markdown is compared with a view generated from the XML.
+- PDF is recognized by its KSeF number and source hash stored in PDF metadata.
 
-Metadane PDF służą do obsługi pamięci podręcznej. Nie potwierdzają integralności jego
-treści. Pliki o innej zawartości lub bez informacji o źródle pozostają zachowane,
-a operacja zwraca błąd.
+PDF metadata supports cache reuse; it does not verify the integrity of the PDF
+content. Existing files with conflicting content or missing source information
+are preserved, and the operation reports an error.
 
-Eksport zwraca JSON z polami `complete`, `matched`, `processed`, `downloaded`, `reused`
-i `files`. Błąd może dodać `failedInvoice`, `error` i `retryAfterMs`.
-Stan wznowienia wynika z plików w folderze docelowym; podsumowanie pozostaje w odpowiedzi.
+The JSON result contains `complete`, `matched`, `processed`, `downloaded`,
+`reused` and `files`. A failure may add `failedInvoice`, `error` and `retryAfterMs`.
+Files in the output directory provide the state needed to resume; the summary
+is returned in the response.
 
-Kody wyjścia CLI: `0` oznacza zakończoną operację, `1` błąd polecenia lub konfiguracji,
-a `2` częściowy eksport. Pliki są publikowane atomowo po pełnym zapisie.
+CLI exit codes are `0` for success, `1` for a command or configuration error,
+and `2` for a partial export. Output files become visible atomically after a
+complete write.

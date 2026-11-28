@@ -3,6 +3,7 @@ dist/
 coverage/
 work/
 temp/
+.tmp/
 vendor/
 .env
 .env.*
