@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { createMcpServer } from '../src/mcp.js';
+import { RateLimitError } from '../src/errors.js';
 import type { KsefClient } from '../src/client.js';
 import { metadata, xml } from './helpers.js';
 
@@ -37,7 +38,30 @@ describe('MCP adapter', () => {
         name: 'export_invoices',
         arguments: { from: '2026-10-01', to: '2026-10-17', directory, formats: ['md'] },
       });
-      expect(exported.structuredContent).toMatchObject({ complete: true, downloaded: 1 });
+      expect(exported.structuredContent).toMatchObject({
+        directory,
+        complete: true,
+        downloaded: 1,
+      });
+      api.list.mockRejectedValueOnce(new RateLimitError('invoiceMetadata', 3600000));
+      const limited = await client.callTool({
+        name: 'export_invoices',
+        arguments: { from: '2026-10-01', to: '2026-10-17', directory },
+      });
+      expect(limited.structuredContent).toMatchObject({
+        directory,
+        complete: false,
+        retryAfterMs: 3600000,
+      });
+      const resumed = await client.callTool({
+        name: 'export_invoices',
+        arguments: {
+          from: '2026-10-01',
+          to: '2026-10-17',
+          directory: (limited.structuredContent as Record<string, unknown>).directory,
+        },
+      });
+      expect(resumed.structuredContent).toMatchObject({ directory, complete: true, reused: 1 });
     } finally {
       await client.close();
       await server.close();

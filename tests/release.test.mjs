@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { releaseInfo } from '../scripts/release-info.mjs';
+import { packedPackage, releaseInfo } from '../scripts/release-info.mjs';
 import { needsPublishing } from '../scripts/publish-release.mjs';
 
 const pkg = {
@@ -7,6 +7,21 @@ const pkg = {
   version: '0.1.0',
   repository: { url: 'git+https://github.com/example/ksef-downloader.git' },
 };
+
+describe('npm pack reports', () => {
+  const packed = { name: pkg.name, filename: 'ksef-downloader-0.1.0.tgz', files: [] };
+  it('accepts array reports from earlier npm versions', () => {
+    expect(packedPackage([packed], pkg.name)).toEqual(packed);
+  });
+  it('accepts reports keyed by package name', () => {
+    expect(packedPackage({ [pkg.name]: packed }, pkg.name)).toEqual(packed);
+  });
+  it('rejects missing or unexpected package metadata', () => {
+    for (const report of [null, [], {}, { [pkg.name]: {} }]) {
+      expect(() => packedPackage(report, pkg.name)).toThrow('expected package report');
+    }
+  });
+});
 
 describe('release metadata', () => {
   it('selects latest for regular releases and next for prereleases', () => {

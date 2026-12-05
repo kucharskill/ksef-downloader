@@ -47,6 +47,13 @@ with information on when to resume.
 
 ## Resuming
 
+In MCP, omitting `directory` creates a new operation folder in system temp,
+regardless of the server's working directory. Both download tools return the
+absolute `directory`, including partial export results. To resume an export,
+pass that directory explicitly with the original query and formats. Omitting it
+again starts a separate operation. Relative directories are rejected in MCP.
+The CLI and library continue to use the output directory supplied by the caller.
+
 Repeat the same operation with the same output directory:
 
 - XML is checked against the SHA-256 hash in KSeF metadata.

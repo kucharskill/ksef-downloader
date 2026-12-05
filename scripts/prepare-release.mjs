@@ -2,14 +2,14 @@ import { execFileSync } from 'node:child_process';
 import { mkdir, readFile, appendFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { randomUUID } from 'node:crypto';
-import { releaseInfo } from './release-info.mjs';
+import { packedPackage, releaseInfo } from './release-info.mjs';
 
 const pkg = JSON.parse(await readFile('package.json', 'utf8'));
 const info = releaseInfo(pkg);
-const directory = resolve('work/releases', `${info.version}-${randomUUID().slice(0, 8)}`);
+const directory = resolve('.tmp/releases', `${info.version}-${randomUUID().slice(0, 8)}`);
 await mkdir(directory, { recursive: true });
 if (!process.env.npm_execpath) throw new Error('Run this script with npm run release:prepare');
-const packed = JSON.parse(
+const report = JSON.parse(
   execFileSync(
     process.execPath,
     [
@@ -22,7 +22,8 @@ const packed = JSON.parse(
     ],
     { encoding: 'utf8' },
   ),
-)[0];
+);
+const packed = packedPackage(report, info.name);
 
 const paths = packed.files.map((file) => file.path);
 for (const file of ['dist/cli.js', 'dist/index.js', 'dist/index.d.ts', 'README.md', 'LICENSE']) {

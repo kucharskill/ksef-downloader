@@ -1,6 +1,19 @@
 import { readFile, appendFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 
+export function packedPackage(report, name) {
+  const packed = Array.isArray(report) ? report.find((pkg) => pkg.name === name) : report?.[name];
+  if (
+    !packed ||
+    packed.name !== name ||
+    !Array.isArray(packed.files) ||
+    typeof packed.filename !== 'string'
+  ) {
+    throw new Error('npm pack did not return the expected package report');
+  }
+  return packed;
+}
+
 export function releaseInfo(pkg, { tag, repository, prerelease } = {}) {
   if (!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(pkg.version)) {
     throw new Error('Expected a version such as 0.1.0 or 0.2.0-next.1');

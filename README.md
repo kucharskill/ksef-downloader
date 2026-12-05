@@ -100,6 +100,12 @@ Restart the MCP server to pick up a newly published version.
 | `download_invoice_xml` | Download one XML document by KSeF number             |
 | `export_invoices`      | Save invoices in the requested directory and formats |
 
+Both download tools accept an optional `directory`. Omit it to create a separate
+operation folder under the system temporary directory's `ksef-downloader` folder.
+Each result includes its absolute `directory` and the individual file paths.
+Pass the returned directory to a later call to resume an export or retrieve the
+same XML again. Explicit directories must be absolute; relative paths are rejected.
+
 ## Library
 
 ```ts
