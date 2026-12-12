@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { packedPackage, releaseInfo } from '../scripts/release-info.mjs';
-import { needsPublishing } from '../scripts/publish-release.mjs';
+import { publishArchive, registryPackage } from '../scripts/publish-release.mjs';
 
 const pkg = {
   name: 'ksef-downloader',
@@ -48,28 +48,65 @@ describe('release metadata', () => {
 });
 
 describe('repeat publication', () => {
-  it('publishes a new version', async () => {
-    expect(
-      await needsPublishing(pkg, 'sha512-test', async () => new Response('', { status: 404 })),
-    ).toBe(true);
+  const info = { name: pkg.name, version: '0.1.3', channel: 'latest' };
+  const packed = { archive: 'fixture.tgz', integrity: 'sha512-test' };
+  const ready = { version: info.version, dist: { integrity: packed.integrity } };
+  it('publishes a new archive once and confirms latest', async () => {
+    let current = null;
+    const npm = vi.fn(() => {
+      current = ready;
+    });
+    await publishArchive(info, packed, { registry: async () => current, npm });
+    expect(npm).toHaveBeenCalledOnce();
+    expect(npm.mock.calls[0]).toContain('--provenance');
   });
   it('skips an identical existing archive', async () => {
-    expect(
-      await needsPublishing(pkg, 'sha512-test', async () =>
-        Response.json({ dist: { integrity: 'sha512-test' } }),
-      ),
-    ).toBe(false);
+    const npm = vi.fn();
+    await publishArchive(info, packed, { registry: async () => ready, npm });
+    expect(npm).not.toHaveBeenCalled();
   });
   it('rejects replacing a published version', async () => {
+    const npm = vi.fn();
     await expect(
-      needsPublishing(pkg, 'sha512-new', async () =>
-        Response.json({ dist: { integrity: 'sha512-old' } }),
-      ),
+      publishArchive(info, packed, {
+        registry: async () => ({ dist: { integrity: 'sha512-other' } }),
+        npm,
+      }),
     ).rejects.toThrow('different contents');
+    expect(npm).not.toHaveBeenCalled();
   });
-  it('reports registry failures instead of treating them as a missing version', async () => {
+  it('waits for staged metadata without republishing', async () => {
+    const npm = vi.fn();
+    const pause = vi.fn();
+    let checks = 0;
+    await publishArchive(info, packed, {
+      registry: async (version) =>
+        version === 'latest' || ++checks >= 3 ? ready : { version: info.version },
+      npm,
+      pause,
+    });
+    expect(npm).not.toHaveBeenCalled();
+    expect(pause).toHaveBeenCalledOnce();
+  });
+  it('keeps an ambiguous publication on the same version for retry', async () => {
+    const npm = vi.fn();
     await expect(
-      needsPublishing(pkg, 'sha512-test', async () => new Response('', { status: 503 })),
+      publishArchive(info, packed, {
+        registry: async () => null,
+        npm,
+        pause: async () => {},
+        attempts: 2,
+      }),
+    ).rejects.toThrow('retry the same release');
+    await publishArchive(info, packed, { registry: async () => ready, npm });
+    expect(npm).toHaveBeenCalledOnce();
+  });
+  it('reports registry failures without treating them as missing versions', async () => {
+    await expect(
+      registryPackage(pkg.name, pkg.version, async () => new Response('', { status: 503 })),
     ).rejects.toThrow('HTTP 503');
+    expect(
+      await registryPackage(pkg.name, pkg.version, async () => new Response('', { status: 404 })),
+    ).toBeNull();
   });
 });

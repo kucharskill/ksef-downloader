@@ -1,41 +1,30 @@
-name: Release
+name: Publish npm releases
 on:
-  release:
-    types: [published]
-
+  push:
+    branches: [main]
+  workflow_dispatch:
 permissions:
   contents: read
-
 concurrency:
   group: npm-release
-  cancel-in-progress: false
-
+  queue: max
 jobs:
   publish:
+    if: github.ref == 'refs/heads/main' && github.repository == 'kucharskill/ksef-downloader'
     runs-on: ubuntu-latest
     permissions:
-      contents: read
+      contents: write
       id-token: write
     steps:
       - uses: actions/checkout@v6
         with:
-          ref: ${{ github.event.release.tag_name }}
+          fetch-depth: 0
       - uses: actions/setup-node@v6
         with:
           node-version: '24'
           registry-url: https://registry.npmjs.org
           package-manager-cache: false
-      - run: npm ci
-      - name: Check version and repository
-        id: release
-        run: node scripts/release-info.mjs
+      - name: Publish pending source commits
+        run: npm run release:auto
         env:
-          RELEASE_TAG: ${{ github.event.release.tag_name }}
-          RELEASE_PRERELEASE: ${{ github.event.release.prerelease }}
-      - name: Test and pack
-        id: package
-        run: npm run release:prepare
-      - name: Publish package
-        run: npm run release:publish
-        env:
-          PACKAGE_ARCHIVE: ${{ steps.package.outputs.archive }}
+          GH_TOKEN: ${{ github.token }}
