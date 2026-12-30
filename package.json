@@ -1,7 +1,7 @@
 {
   "name": "ksef-downloader",
   "version": "0.1.2",
-  "description": "Download KSeF invoices as XML, PDF and Markdown through a Node.js library, CLI and MCP server",
+  "description": "Search and download KSeF invoices as XML, PDF and Markdown from the command line",
   "type": "module",
   "license": "MIT",
   "repository": {
@@ -15,7 +15,6 @@
   "keywords": [
     "ksef",
     "invoice",
-    "mcp",
     "cli",
     "pdf",
     "poland"
@@ -37,14 +36,18 @@
   },
   "files": [
     "dist",
+    "npm-shrinkwrap.json",
     "docs/export.md",
     "docs/releases.md",
     "README.md",
     "LICENSE",
     "THIRD_PARTY_NOTICES.md"
   ],
+  "bundleDependencies": [
+    "@mdab25/ksef-pdf"
+  ],
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
+    "build": "node scripts/build.mjs",
     "dev": "tsx src/cli.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
@@ -55,26 +58,28 @@
     "prepack": "npm run build"
   },
   "dependencies": {
-    "@mdab25/ksef-pdf": "1.1.1",
-    "@modelcontextprotocol/sdk": "^1.28.0",
-    "@xmldom/xmldom": "^0.9.12",
-    "commander": "^14.0.0",
-    "fast-xml-parser": "^5.3.0",
-    "luxon": "^3.7.0",
+    "@mdab25/ksef-pdf": "1.1.4",
+    "@xmldom/xmldom": "0.9.12",
+    "commander": "15.1.0",
+    "fast-xml-parser": "5.12.2",
+    "luxon": "3.7.2",
     "pdf-lib": "1.17.1",
-    "xadesjs": "2.6.8",
-    "xpath": "^0.0.34",
-    "zod": "^3.25.0"
+    "xadesjs": "3.2.0",
+    "xpath": "0.0.35",
+    "zod": "4.6.7"
   },
   "devDependencies": {
-    "@peculiar/x509": "^2.2.0",
-    "@types/luxon": "^3.7.0",
-    "@types/node": "^22.0.0",
-    "@vitest/coverage-v8": "^5.0.5",
-    "prettier": "^3.9.10",
-    "reflect-metadata": "^0.2.2",
-    "tsx": "^4.20.0",
-    "typescript": "^5.9.0",
-    "vitest": "^5.0.5"
+    "@peculiar/x509": "3.1.1",
+    "@types/luxon": "3.7.6",
+    "@types/node": "26.6.12",
+    "@vitest/coverage-v8": "5.1.2",
+    "prettier": "3.10.3",
+    "reflect-metadata": "0.2.2",
+    "tsx": "4.23.18",
+    "typescript": "7.1.2",
+    "vitest": "5.1.2"
+  },
+  "overrides": {
+    "i18next": "27.2.17"
   }
 }

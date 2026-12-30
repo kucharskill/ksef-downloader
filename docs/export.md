@@ -6,8 +6,8 @@ Dates in `YYYY-MM-DD` format include full days in `Europe/Warsaw`. Timestamps mu
 include an offset, for example `2026-10-01T12:00:00+02:00`.
 
 `Subject2` selects purchase invoices and `Subject1` selects sales invoices. The
-library and MCP also support `Subject3` and `SubjectAuthorized`. The CLI accepts
-the aliases `cost` and `sales`.
+library and CLI also support `Subject3` and `SubjectAuthorized`. The CLI accepts
+all four names and the aliases `cost` and `sales`.
 
 The client splits a period into windows of up to 90 days, retrieves all pages,
 and combines results by KSeF number. A truncated API response causes the window
@@ -25,7 +25,7 @@ remain in XML. When those fields contain data, the Markdown view identifies the
 omitted categories. An invoice's correction type alone does not trigger the
 message. Amounts are copied as text.
 
-PDF is rendered locally through `@mdab25/ksef-pdf` 1.1.1, an independent Node.js
+PDF is rendered locally through `@mdab25/ksef-pdf` 1.1.4, an independent Node.js
 adaptation of the MF generator. The view includes the KSeF number and acquisition
 date when available. This integration does not supply QR codes. Rendering a view
 and validating XML against an XSD are separate operations.
@@ -47,12 +47,12 @@ with information on when to resume.
 
 ## Resuming
 
-In MCP, omitting `directory` creates a new operation folder in system temp,
-regardless of the server's working directory. Both download tools return the
-absolute `directory`, including partial export results. To resume an export,
-pass that directory explicitly with the original query and formats. Omitting it
-again starts a separate operation. Relative directories are rejected in MCP.
-The CLI and library continue to use the output directory supplied by the caller.
+Omitting `--out` in `download` or `get` creates a new operation folder in system
+temp, regardless of the working directory. Both commands return the absolute
+`directory`, including partial export results. To resume an export, pass that
+directory with `--out` and repeat the original query and formats. Omitting it
+again starts a separate operation. An explicit relative `--out` is resolved
+from the caller's working directory. The library requires a directory argument.
 
 Repeat the same operation with the same output directory:
 

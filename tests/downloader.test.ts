@@ -1,5 +1,5 @@
-import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { testDirectory } from './temp.js';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { KsefClient } from '../src/client.js';
@@ -10,7 +10,7 @@ import { metadata, number, xml } from './helpers.js';
 
 let directory: string;
 beforeEach(async () => {
-  directory = await mkdtemp(join(tmpdir(), 'ksef-test-'));
+  directory = await testDirectory('downloader-');
 });
 afterEach(async () => {
   await rm(directory, { recursive: true, force: true });

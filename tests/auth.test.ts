@@ -1,7 +1,7 @@
 import 'reflect-metadata';
 import { createPrivateKey, webcrypto } from 'node:crypto';
-import { mkdtemp, writeFile, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { writeFile, rm } from 'node:fs/promises';
+import { testDirectory } from './temp.js';
 import { join } from 'node:path';
 import { X509CertificateGenerator } from '@peculiar/x509';
 import { Parse, SignedXml } from 'xadesjs';
@@ -15,7 +15,7 @@ let directory: string;
 const password = 'synthetic-test-password';
 const credentials = { ...settings };
 beforeAll(async () => {
-  directory = await mkdtemp(join(tmpdir(), 'ksef-auth-'));
+  directory = await testDirectory('auth-');
   const keys = await webcrypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, [
     'sign',
     'verify',

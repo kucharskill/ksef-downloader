@@ -82,16 +82,19 @@ export async function releasePending({
 
     // Version commits are detached children of their source and never update main.
     git('switch', '--detach', assigned ?? source);
+    const lockfile = git('ls-files', 'npm-shrinkwrap.json')
+      ? 'npm-shrinkwrap.json'
+      : 'package-lock.json';
     if (!assigned) {
       npm('version', version, '--no-git-tag-version', '--ignore-scripts');
-      git('add', 'package.json', 'package-lock.json');
+      git('add', 'package.json', lockfile);
       git('commit', '-m', `Release ${tag} from ${source}`);
       git('tag', marker);
       git('tag', tag);
       git('push', '--atomic', 'origin', `refs/tags/${marker}`, `refs/tags/${tag}`);
     }
     const manifest = JSON.parse(git('show', 'HEAD:package.json'));
-    const lock = JSON.parse(git('show', 'HEAD:package-lock.json'));
+    const lock = JSON.parse(git('show', `HEAD:${lockfile}`));
     const info = releaseInfo(manifest, { repository: policy.repository, tag });
     if (
       manifest.name !== policy.name ||

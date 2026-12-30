@@ -27,22 +27,70 @@ export async function prepareArchive() {
   );
   const packed = packedPackage(report, info.name);
   const paths = packed.files.map((file) => file.path);
+  // The renderer is bundled so npm consumers retain the patched i18next tree.
+  const rendererPackages = new Set([
+    '@mdab25/ksef-pdf',
+    '@noble/ciphers',
+    '@noble/hashes',
+    '@swc/helpers',
+    'base64-js',
+    'brotli',
+    'browserify-zlib',
+    'clone',
+    'dfa',
+    'fast-deep-equal',
+    'fontkit',
+    'i18next',
+    'js-md5',
+    'linebreak',
+    'pako',
+    'pdfkit',
+    'pdfmake',
+    'png-js',
+    'restructure',
+    'sax',
+    'tiny-inflate',
+    'tslib',
+    'unicode-properties',
+    'unicode-trie',
+    'xml-js',
+    'xmldoc',
+  ]);
+  if (
+    !packed.bundled?.includes('@mdab25/ksef-pdf') ||
+    !packed.bundled?.includes('i18next') ||
+    packed.bundled.some((name) => !rendererPackages.has(name))
+  )
+    throw new Error('Unexpected bundled renderer dependencies');
   for (const required of [
     'dist/cli.js',
     'dist/index.js',
     'dist/index.d.ts',
     'README.md',
     'LICENSE',
+    'npm-shrinkwrap.json',
   ]) {
     if (!paths.includes(required)) throw new Error(`Missing package file: ${required}`);
   }
   for (const file of paths) {
+    if (file.startsWith('node_modules/')) {
+      const name = file.match(/^node_modules\/((?:@[^/]+\/)?[^/]+)\//)?.[1];
+      if (
+        !rendererPackages.has(name) ||
+        /(?:^|\/)(?:\.env(?:\.[^/]*)?|\.npmrc|AGENTS\.md|CODEX\.md|CLAUDE\.md|GEMINI\.md|\.local|\.git|\.tmp)(?:\/|$)/i.test(
+          file,
+        )
+      )
+        throw new Error(`Unexpected bundled file: ${file}`);
+      continue;
+    }
     if (
       ![
         'README.md',
         'LICENSE',
         'THIRD_PARTY_NOTICES.md',
         'package.json',
+        'npm-shrinkwrap.json',
         'docs/export.md',
         'docs/releases.md',
       ].includes(file) &&

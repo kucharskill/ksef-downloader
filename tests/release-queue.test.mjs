@@ -128,6 +128,20 @@ describe('release queue using isolated local Git repositories', () => {
     expect(prepare).not.toHaveBeenCalled();
   });
 
+  it('versions and records a published CLI shrinkwrap instead of a development lockfile', async () => {
+    git('mv', 'package-lock.json', 'npm-shrinkwrap.json');
+    const source = await sourceCommit('Pin CLI dependencies for npx installations');
+    git('push', 'origin', 'main');
+    await releasePending(options());
+    const lock = JSON.parse(git('show', 'v0.1.3:npm-shrinkwrap.json'));
+    expect(lock.version).toBe('0.1.3');
+    expect(lock.packages[''].version).toBe('0.1.3');
+    expect(git('rev-parse', 'v0.1.3^')).toBe(source);
+    expect(git('status', '--porcelain')).toBe('');
+    await releasePending(options());
+    expect(publish).toHaveBeenCalledOnce();
+  }, 30000);
+
   it('releases each commit from a multi-commit push, including documentation', async () => {
     const first = await sourceCommit('Document invoice exports');
     const second = await sourceCommit('Clarify version selection');
