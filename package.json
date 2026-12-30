@@ -1,6 +1,6 @@
 {
   "name": "ksef-downloader",
-  "version": "0.1.2",
+  "version": "0.1.4",
   "description": "Search and download KSeF invoices as XML, PDF and Markdown from the command line",
   "type": "module",
   "license": "MIT",

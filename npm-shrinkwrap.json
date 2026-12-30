@@ -1,12 +1,12 @@
 {
   "name": "ksef-downloader",
-  "version": "0.1.2",
+  "version": "0.1.4",
   "lockfileVersion": 3,
   "requires": true,
   "packages": {
     "": {
       "name": "ksef-downloader",
-      "version": "0.1.2",
+      "version": "0.1.4",
       "bundleDependencies": [
         "@mdab25/ksef-pdf"
       ],
